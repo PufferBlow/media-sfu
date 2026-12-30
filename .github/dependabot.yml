@@ -24,6 +24,11 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      # Major bumps arrive together in their own pull request, separate from the routine group above.
+      go-major:
+        applies-to: version-updates
+        update-types:
+          - "major"
       go-security:
         applies-to: security-updates
         patterns:
