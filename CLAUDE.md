@@ -126,8 +126,8 @@ Locking is deliberately layered: `sfuServer.roomsMu` guards the rooms map, `room
 
 Single endpoint: `GET /rtc/v1/ws?join_token=<token>`.
 
-Client → SFU message types: `join`, `offer`, `answer`, `candidate`, `audio_state`, `screen_share_started`/`screen_share_stopped`, `ping`.
-SFU → Client message types: `joined`, `participant_joined`, `participant_left`, `offer`, `answer`, `candidate`, `speaker_levels`, `screen_share_started`/`screen_share_stopped`, `pong`, `error`.
+Client → SFU message types: `join`, `offer`, `answer`, `candidate`, `audio_state`, `screen_share_started`/`screen_share_stopped`, `ping`, `leave`.
+SFU → Client message types: `joined`, `participant_joined`, `participant_left`, `offer`, `answer`, `candidate`, `speaker_levels`, `screen_share_started`/`screen_share_stopped`, `pong`, `leave_ack`, `error`.
 
 Other HTTP endpoints: `GET /healthz`, `GET /readyz` (both liveness/readiness, same handler), `GET /metrics` (JSON snapshot; requires `X-Pufferblow-Signature` if `metrics_secret` is configured).
 
