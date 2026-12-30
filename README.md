@@ -9,7 +9,6 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![Pion WebRTC](https://img.shields.io/badge/Pion-WebRTC-v4-blue?style=flat-square)](https://github.com/pion/webrtc)
-[![CI](https://img.shields.io/github/actions/workflow/status/PufferBlow/media-sfu/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/PufferBlow/media-sfu/actions)
 [![GitHub Stars](https://img.shields.io/github/stars/PufferBlow/media-sfu?style=flat-square&color=yellow)](https://github.com/PufferBlow/media-sfu/stargazers)
 
 </div>
@@ -18,14 +17,15 @@
 
 ## Overview
 
-`media-sfu` is the dedicated real-time media plane for Pufferblow. It handles WebRTC peer sessions, RTP audio forwarding, and participant lifecycle events for voice channels.
+`media-sfu` is the dedicated real-time media plane for Pufferblow. It handles WebRTC peer sessions, RTP forwarding (audio, plus video and screen share when the join token's scope allows it), and participant lifecycle events for voice channels.
 
 It is designed to run alongside the main Pufferblow API, which acts as the control plane — issuing join tokens, enforcing authentication, and storing session state. `media-sfu` does none of that; it only forwards media and calls back to the API for authoritative decisions.
 
 ### Design goals
 
 - Voice-first SFU (Selective Forwarding Unit) — low latency, no media transcoding
-- Scales to **100+ concurrent audio participants** across rooms on a single instance
+- Default capacity limits are **1000 peers per instance** and **100 per room** (`max_total_peers` / `max_room_peers`). These are configured caps, not benchmarked figures: the stress and soak tests exercise signaling only (see [Testing](#testing)), so sustained media load at those sizes has not been measured
+- Bandwidth feedback is forwarded: PLI/FIR keyframe requests are rewritten back to the publisher, and REMB estimates are aggregated across receivers (minimum wins) so a slow receiver throttles the publisher. There is no simulcast/SVC: every receiver gets the publisher's single stream
 - Tunable via shared `~/.pufferblow/config.toml` — no separate config file to manage
 - Stateless between restarts (session state lives in the Pufferblow API's database)
 
@@ -182,15 +182,16 @@ your bootstrap endpoint isn't returning it.
 | `GET /readyz` | Readiness check |
 | `GET /metrics` | JSON metrics snapshot |
 
-### Internal callbacks (called by Pufferblow API)
+### Internal API (calls media-sfu *makes*)
 
-These are not client-facing. All requests must carry a valid `X-Pufferblow-Signature` HMAC-SHA256 header.
+media-sfu does not expose these; they are endpoints on the **Pufferblow API** that media-sfu calls. Bootstrap is signed with `bootstrap_secret`; every later call is signed with the `internal_secret` returned by bootstrap, in the `X-Pufferblow-Signature` header (HMAC-SHA256).
 
-| Endpoint | Description |
+| Endpoint (on the Pufferblow API) | Description |
 |---|---|
 | `POST /api/internal/v1/voice/bootstrap-config` | Fetch runtime config at startup |
 | `POST /api/internal/v1/voice/consume-join-token` | Validate and consume a one-time join token |
 | `POST /api/internal/v1/voice/events` | Deliver participant lifecycle events |
+| `POST /api/internal/v1/voice/instances/heartbeat` | Registry heartbeat (only when `public_signaling_url` is set) |
 
 ---
 
@@ -198,11 +199,11 @@ These are not client-facing. All requests must carry a valid `X-Pufferblow-Signa
 
 **Client → SFU**
 
-`join` · `offer` · `answer` · `candidate` · `audio_state` · `ping`
+`join` · `offer` · `answer` · `candidate` · `audio_state` · `screen_share_started` · `screen_share_stopped` · `ping` · `leave`
 
 **SFU → Client**
 
-`joined` · `participant_joined` · `participant_left` · `offer` · `answer` · `candidate` · `speaker_levels` · `pong` · `error`
+`joined` · `participant_joined` · `participant_left` · `offer` · `answer` · `candidate` · `speaker_levels` · `screen_share_started` · `screen_share_stopped` · `pong` · `leave_ack` · `error`
 
 ---
 
