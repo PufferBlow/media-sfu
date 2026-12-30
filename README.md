@@ -1,15 +1,13 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/PufferBlow/client/main/public/pufferblow-logo.svg" width="120" alt="Pufferblow logo" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PufferBlow/spines/main/assets/logo/pufferblow-mono/svg/pufferblow-mono-white.svg">
+  <img src="https://raw.githubusercontent.com/PufferBlow/spines/main/assets/logo/pufferblow-mono/svg/pufferblow-mono-black.svg" width="120" alt="Pufferblow logo" />
+</picture>
 
 # Pufferblow media-sfu
 
 **The WebRTC media plane for Pufferblow voice channels.**
-
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
-[![Pion WebRTC](https://img.shields.io/badge/Pion-WebRTC-v4-blue?style=flat-square)](https://github.com/pion/webrtc)
-[![GitHub Stars](https://img.shields.io/github/stars/PufferBlow/media-sfu?style=flat-square&color=yellow)](https://github.com/PufferBlow/media-sfu/stargazers)
 
 </div>
 
