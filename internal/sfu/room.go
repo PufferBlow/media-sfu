@@ -231,3 +231,31 @@ func (s *Server) broadcastRoom(r *room, msg signalMessage, exceptUserID string) 
 		}
 	}
 }
+
+// heldPeers is everyone in every room, as the access check reports them.
+func (s *Server) heldPeers() []heldPeer {
+	s.roomsMu.RLock()
+	defer s.roomsMu.RUnlock()
+	held := []heldPeer{}
+	for _, r := range s.rooms {
+		r.Mu.RLock()
+		for userID := range r.Peers {
+			held = append(held, heldPeer{SessionID: r.SessionID, UserID: userID})
+		}
+		r.Mu.RUnlock()
+	}
+	return held
+}
+
+// findPeer returns this person's room and connection, or nils if they are no longer here.
+func (s *Server) findPeer(sessionID, userID string) (*room, *peer) {
+	s.roomsMu.RLock()
+	r := s.rooms[sessionID]
+	s.roomsMu.RUnlock()
+	if r == nil {
+		return nil, nil
+	}
+	r.Mu.RLock()
+	defer r.Mu.RUnlock()
+	return r, r.Peers[userID]
+}

@@ -2,6 +2,7 @@ package sfu
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -163,4 +164,72 @@ func (s *Server) postHeartbeat() {
 		return
 	}
 	s.log.Debug("heartbeat: delivered", "status", status)
+}
+
+// ─────────────────────────────────────────────
+// Access checks
+// ─────────────────────────────────────────────
+
+// accessCheckInterval is how long someone who was kicked, banned or blocked can stay in a room.
+const accessCheckInterval = 5 * time.Second
+
+type heldPeer struct {
+	SessionID string `json:"session_id"`
+	UserID    string `json:"user_id"`
+}
+
+type accessCheckResponse struct {
+	Remove []struct {
+		SessionID string `json:"session_id"`
+		UserID    string `json:"user_id"`
+		Reason    string `json:"reason"`
+	} `json:"remove"`
+}
+
+// startAccessCheckLoop asks Pufferblow every few seconds who may no longer be in a room, until ctx ends.
+func (s *Server) startAccessCheckLoop(ctx context.Context) {
+	go func() {
+		ticker := time.NewTicker(accessCheckInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if !s.checkAccess() {
+					s.log.Warn("access check: not supported by this Pufferblow server, " +
+						"people who are removed stay until they leave")
+					return
+				}
+			}
+		}
+	}()
+}
+
+// checkAccess drops the peers Pufferblow says may no longer be here. When it cannot be asked, everyone stays
+// and it is asked again. Returns false when the server does not have the endpoint at all.
+func (s *Server) checkAccess() bool {
+	held := s.heldPeers()
+	if len(held) == 0 {
+		return true
+	}
+	status, data, err := s.postInternal("/participants/check", map[string]any{"participants": held})
+	if err != nil {
+		s.log.Error("access check: POST failed", "err", err)
+		return true
+	}
+	if status == http.StatusNotFound {
+		return false
+	}
+	var reply accessCheckResponse
+	if status != http.StatusOK || json.Unmarshal(data, &reply) != nil {
+		s.log.Warn("access check: backend rejected it", "status", status, "body", string(data))
+		return true
+	}
+	for _, gone := range reply.Remove {
+		if r, p := s.findPeer(gone.SessionID, gone.UserID); p != nil {
+			s.removePeer(r, p, gone.Reason)
+		}
+	}
+	return true
 }

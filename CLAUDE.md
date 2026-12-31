@@ -88,6 +88,13 @@ Pufferblow (the control plane) can run more than one `media-sfu` deployment behi
 
 The control plane marks an instance `dead` after ~30s of missed heartbeats and routes new/reconnecting sessions elsewhere; this SFU process doesn't know or care that it's been marked dead — it just keeps heartbeating, and starts getting routed new sessions again automatically once its heartbeats resume.
 
+## Access checks
+
+`startAccessCheckLoop` POSTs everyone this instance holds to the API's `/participants/check` every 5 seconds, signed like
+other internal calls, and calls `removePeer` for each one the answer names. That is how a kick, a ban, a blocked home
+server or lost channel access reaches an open room. Errors keep everyone and are retried; a 404 means an older API,
+and the loop stops.
+
 ## Architecture: bootstrap, auth, and the control-plane relationship
 
 On startup (`New` → `fetchBootstrap` → `fetchBootstrapConfigWithRetry`, then `applyBootstrap`):
