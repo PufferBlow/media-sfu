@@ -189,6 +189,7 @@ media-sfu does not expose these; they are endpoints on the **Pufferblow API** th
 | `POST /api/internal/v1/voice/bootstrap-config` | Fetch runtime config at startup |
 | `POST /api/internal/v1/voice/consume-join-token` | Validate and consume a one-time join token |
 | `POST /api/internal/v1/voice/events` | Deliver participant lifecycle events |
+| `POST /api/internal/v1/voice/participants/check` | Every 5s: who has to be dropped from their room |
 | `POST /api/internal/v1/voice/instances/heartbeat` | Registry heartbeat (only when `public_signaling_url` is set) |
 
 ---

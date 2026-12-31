@@ -251,6 +251,7 @@ func (s *Server) logStartup(logLevel string) {
 func (s *Server) Serve(ctx context.Context) error {
 	s.startEventWorkers()
 	s.startHeartbeatLoop()
+	s.startAccessCheckLoop(ctx)
 
 	httpServer := &http.Server{
 		Addr:              s.bindAddr,
